@@ -1,0 +1,19 @@
+{
+  "name": "TreeniFlow",
+  "short_name": "TreeniFlow",
+  "description": "Nopea suomenkielinen salitreenipäiväkirja mobiiliin",
+  "lang": "fi",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
