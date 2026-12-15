@@ -13,6 +13,11 @@ import { WorkoutSummaryScreen } from './components/workout/WorkoutSummaryScreen'
 import { BUILT_IN_EXERCISES } from './data/exercises';
 import { getDisplayName } from './logic/auth';
 import {
+  applyClearModeToDocument,
+  loadClearMode,
+  saveClearMode,
+} from './logic/displayPreferences';
+import {
   clearWorkoutDraft,
   loadWorkoutDraft,
   saveWorkoutDraft,
@@ -57,14 +62,38 @@ import type {
 } from './types';
 
 export function App() {
+  const [clearMode, setClearMode] = useState<boolean>(() => loadClearMode());
+
+  useEffect(() => {
+    applyClearModeToDocument(clearMode);
+    saveClearMode(clearMode);
+  }, [clearMode]);
+
+  function handleToggleClearMode() {
+    setClearMode((prev) => !prev);
+  }
+
   if (!isSupabaseConfigured) {
     return <SetupRequiredScreen />;
   }
 
-  return <AuthenticatedApp />;
+  return (
+    <AuthenticatedApp
+      clearMode={clearMode}
+      onToggleClearMode={handleToggleClearMode}
+    />
+  );
 }
 
-function AuthenticatedApp() {
+interface AuthenticatedAppProps {
+  clearMode: boolean;
+  onToggleClearMode: () => void;
+}
+
+function AuthenticatedApp({
+  clearMode,
+  onToggleClearMode,
+}: AuthenticatedAppProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -289,7 +318,12 @@ function AuthenticatedApp() {
   }
 
   if (!session) {
-    return <AuthScreen />;
+    return (
+      <AuthScreen
+        clearMode={clearMode}
+        onToggleClearMode={onToggleClearMode}
+      />
+    );
   }
 
   if (dataLoading && templates.length === 0 && sessions.length === 0) {
@@ -337,6 +371,8 @@ function AuthenticatedApp() {
       {activeTab === 'workouts' && (
         <TemplatesView
           displayName={displayName}
+          clearMode={clearMode}
+          onToggleClearMode={onToggleClearMode}
           templates={templates}
           exercises={allExercises}
           onStartTemplateWorkout={handleStartTemplateWorkout}

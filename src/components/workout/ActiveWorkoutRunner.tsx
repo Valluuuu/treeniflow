@@ -5,18 +5,24 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  Clock,
   History,
   Loader2,
+  Pencil,
   Plus,
+  RotateCcw,
   StickyNote,
+  Timer,
   X,
 } from 'lucide-react';
 import { computeReorderedActiveIndex } from '../../logic/dnd';
 import {
   buildInitialSetsForExercise,
   createSetId,
+  formatRestClock,
   formatSetCompact,
   formatShortDateFi,
+  formatWorkoutClock,
   getLastExercisePerformance,
 } from '../../logic/workoutHistory';
 import type {
@@ -69,9 +75,22 @@ export function ActiveWorkoutRunner({
   const [pickerOpen, setPickerOpen] = useState(draft.entries.length === 0);
   const [confirmAbortOpen, setConfirmAbortOpen] = useState(false);
   const [removeExerciseIndex, setRemoveExerciseIndex] = useState<number | null>(null);
+  const [editingSets, setEditingSets] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [finishPrompt, setFinishPrompt] = useState<'none' | 'auto_complete' | 'empty'>('none');
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    setEditingSets(false);
+  }, [safeIndex, currentEntry?.exerciseKey]);
 
   // Track which (index + exerciseKey) visit has already triggered the automatic note modal
   const lastPromptedVisitRef = useRef<string | null>(null);
@@ -106,7 +125,22 @@ export function ActiveWorkoutRunner({
       ? 0
       : Math.round(((safeIndex + 1) / draft.entries.length) * 100);
 
-  function updateCurrentSets(nextSets: LoggedSet[]) {
+  const startedMs = new Date(draft.startedAt).getTime();
+  const workoutElapsedSec = Number.isFinite(startedMs)
+    ? Math.max(0, Math.floor((nowMs - startedMs) / 1000))
+    : 0;
+
+  const lastSetMs = draft.lastSetCompletedAt
+    ? new Date(draft.lastSetCompletedAt).getTime()
+    : Number.NaN;
+  const restElapsedSec = Number.isFinite(lastSetMs)
+    ? Math.max(0, Math.floor((nowMs - lastSetMs) / 1000))
+    : null;
+
+  function updateCurrentSets(
+    nextSets: LoggedSet[],
+    lastSetCompletedAtPatch?: string | null,
+  ) {
     if (!currentEntry) return;
     const nextEntries = draft.entries.map((entry, idx) =>
       idx === safeIndex ? { ...entry, sets: nextSets } : entry,
@@ -115,15 +149,35 @@ export function ActiveWorkoutRunner({
       ...draft,
       currentIndex: safeIndex,
       entries: nextEntries,
+      ...(lastSetCompletedAtPatch !== undefined
+        ? { lastSetCompletedAt: lastSetCompletedAtPatch }
+        : {}),
     });
   }
 
   function handleSetChange(setIndex: number, updated: LoggedSet) {
     if (!currentEntry) return;
+    const prevSet = currentEntry.sets[setIndex];
+    const justCompleted = Boolean(prevSet && !prevSet.completed && updated.completed);
     const nextSets = currentEntry.sets.map((s, idx) =>
       idx === setIndex ? updated : s,
     );
+    if (justCompleted) {
+      const nowIso = new Date().toISOString();
+      setNowMs(Date.now());
+      updateCurrentSets(nextSets, nowIso);
+      return;
+    }
     updateCurrentSets(nextSets);
+  }
+
+  function handleResetRestTimer() {
+    const nowIso = new Date().toISOString();
+    setNowMs(Date.now());
+    onUpdateDraft({
+      ...draft,
+      lastSetCompletedAt: nowIso,
+    });
   }
 
   function handleRemoveSet(setIndex: number) {
@@ -327,6 +381,38 @@ export function ActiveWorkoutRunner({
           </button>
         </div>
 
+        {/* Workout Timer & Rest Timer */}
+        <div className="flex flex-col items-center justify-center border-t border-zinc-800/70 bg-zinc-950/90 px-4 py-2">
+          <div
+            aria-label="Treenin kokonaisaika"
+            className="flex items-center gap-1.5 text-base font-extrabold tabular-nums tracking-tight text-white"
+          >
+            <Clock className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{formatWorkoutClock(workoutElapsedSec)}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleResetRestTimer}
+            title="Nollaa sarjojen välinen ajastin"
+            aria-label="Sarjojen välinen aika, napauta nollataksesi"
+            className={`mt-0.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-colors ${
+              restElapsedSec !== null
+                ? 'text-emerald-300 hover:bg-zinc-900'
+                : 'text-zinc-500 hover:bg-zinc-900'
+            }`}
+          >
+            <Timer className="h-3 w-3 shrink-0" />
+            <span>
+              Sarjojen väli:{' '}
+              {restElapsedSec !== null ? formatRestClock(restElapsedSec) : '0:00'}
+            </span>
+            {restElapsedSec !== null && (
+              <RotateCcw className="h-3 w-3 shrink-0 opacity-75" />
+            )}
+          </button>
+        </div>
+
         {/* Progress Bar */}
         <div className="h-1 w-full bg-zinc-900">
           <div
@@ -411,10 +497,32 @@ export function ActiveWorkoutRunner({
                 <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                   Tänään
                 </h2>
-                <span className="text-xs text-zinc-500">
-                  {currentEntry.sets.filter((s) => s.completed).length} /{' '}
-                  {currentEntry.sets.length} tehty
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-zinc-500">
+                    {currentEntry.sets.filter((s) => s.completed).length} /{' '}
+                    {currentEntry.sets.length} tehty
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingSets((prev) => !prev)}
+                    aria-pressed={editingSets}
+                    aria-label={
+                      editingSets ? 'Lopeta sarjojen muokkaus' : 'Muokkaa sarjoja'
+                    }
+                    title="Muokkaa sarjoja"
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                      editingSets
+                        ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                        : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                    }`}
+                  >
+                    {editingSets ? (
+                      <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                    ) : (
+                      <Pencil className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-2.5">
@@ -423,21 +531,23 @@ export function ActiveWorkoutRunner({
                     key={set.id}
                     index={idx}
                     set={set}
-                    canRemove={currentEntry.sets.length > 1}
+                    canRemove={editingSets && currentEntry.sets.length > 1}
                     onChange={(updated) => handleSetChange(idx, updated)}
                     onRemove={() => handleRemoveSet(idx)}
                   />
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={handleAddSet}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-900/50 text-sm font-semibold text-zinc-200 hover:border-emerald-500/50 hover:text-emerald-300"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Lisää sarja</span>
-              </button>
+              {editingSets && (
+                <button
+                  type="button"
+                  onClick={handleAddSet}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-900/50 text-sm font-semibold text-zinc-200 hover:border-emerald-500/50 hover:text-emerald-300"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Lisää sarja</span>
+                </button>
+              )}
             </section>
           </>
         )}

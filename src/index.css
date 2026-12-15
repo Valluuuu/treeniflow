@@ -34,3 +34,90 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* Selkeä tila: suuremmat fontit, vahvempi kontrasti ja parempi luettavuus */
+html.clear-mode,
+html.clear-mode body {
+  background-color: #000000;
+  color: #ffffff;
+  font-weight: 500;
+  letter-spacing: 0.012em;
+  font-variant-numeric: tabular-nums;
+}
+
+html.clear-mode .text-\[11px\] {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+html.clear-mode .text-xs {
+  font-size: 0.9375rem;
+  line-height: 1.35rem;
+}
+
+html.clear-mode .text-sm {
+  font-size: 1.0625rem;
+  line-height: 1.45rem;
+}
+
+html.clear-mode .text-base {
+  font-size: 1.1875rem;
+  line-height: 1.55rem;
+}
+
+html.clear-mode .text-lg {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+html.clear-mode .text-xl {
+  font-size: 1.5rem;
+  line-height: 1.9rem;
+}
+
+html.clear-mode .text-2xl {
+  font-size: 1.75rem;
+  line-height: 2.15rem;
+}
+
+html.clear-mode .text-3xl {
+  font-size: 2.125rem;
+  line-height: 2.5rem;
+}
+
+html.clear-mode .text-zinc-300 {
+  color: #f4f4f5;
+}
+
+html.clear-mode .text-zinc-400 {
+  color: #e4e4e7;
+}
+
+html.clear-mode .text-zinc-500 {
+  color: #d4d4d8;
+}
+
+html.clear-mode input::placeholder,
+html.clear-mode textarea::placeholder {
+  color: #a1a1aa;
+}
+
+html.clear-mode .border-zinc-800,
+html.clear-mode .border-zinc-800\/80,
+html.clear-mode .border-zinc-800\/90 {
+  border-color: #52525b;
+}
+
+html.clear-mode .border-zinc-700 {
+  border-color: #71717a;
+}
+
+html.clear-mode .bg-zinc-950 {
+  background-color: #000000;
+}
+
+html.clear-mode .bg-zinc-900,
+html.clear-mode .bg-zinc-900\/90,
+html.clear-mode .bg-zinc-900\/80 {
+  background-color: #121216;
+}

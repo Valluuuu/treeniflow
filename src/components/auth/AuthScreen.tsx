@@ -1,12 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { Dumbbell, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Dumbbell, Eye, EyeOff, Loader2, Type } from 'lucide-react';
 import { validateUsername } from '../../logic/auth';
 import { signInWithUsername, signUpWithUsername } from '../../services/authService';
 import { ErrorBanner } from '../ui/ErrorBanner';
 
 type AuthMode = 'login' | 'signup';
 
-export function AuthScreen() {
+interface AuthScreenProps {
+  clearMode: boolean;
+  onToggleClearMode: () => void;
+}
+
+export function AuthScreen({ clearMode, onToggleClearMode }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -42,6 +47,22 @@ export function AuthScreen() {
 
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center bg-zinc-950 px-5 py-8 text-zinc-50">
+      <div className="mb-4 flex justify-end">
+        <button
+          type="button"
+          onClick={onToggleClearMode}
+          aria-pressed={clearMode}
+          className={`flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+            clearMode
+              ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
+              : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-white'
+          }`}
+        >
+          <Type className="h-4 w-4" />
+          <span>Selkeä tila</span>
+        </button>
+      </div>
+
       <div className="mb-8 text-center">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
           <Dumbbell className="h-7 w-7" />

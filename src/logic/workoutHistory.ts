@@ -153,6 +153,31 @@ export function formatDurationFi(startedAt: string, completedAt: string): string
   return mins > 0 ? `${hours} t ${mins} min` : `${hours} t`;
 }
 
+/**
+ * Formats total workout elapsed seconds as MM:SS or H:MM:SS.
+ */
+export function formatWorkoutClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+/**
+ * Formats rest elapsed seconds between sets as M:SS.
+ */
+export function formatRestClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
 export interface SessionStats {
   completedSets: number;
   totalVolumeKg: number;

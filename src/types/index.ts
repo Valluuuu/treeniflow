@@ -75,6 +75,7 @@ export interface ActiveWorkoutDraft {
   startedAt: string;
   currentIndex: number;
   entries: WorkoutExerciseEntry[];
+  lastSetCompletedAt?: string | null;
 }
 
 export interface ExerciseHistorySummary {

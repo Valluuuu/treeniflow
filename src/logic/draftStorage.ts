@@ -39,6 +39,10 @@ export function loadWorkoutDraft(userId: string): ActiveWorkoutDraft | null {
       startedAt: parsed.startedAt,
       currentIndex: Math.max(0, parsed.currentIndex),
       entries: parsed.entries,
+      lastSetCompletedAt:
+        typeof parsed.lastSetCompletedAt === 'string'
+          ? parsed.lastSetCompletedAt
+          : null,
     };
   } catch {
     return null;
