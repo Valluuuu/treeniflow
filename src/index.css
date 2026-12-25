@@ -85,6 +85,11 @@ html.clear-mode .text-3xl {
   line-height: 2.5rem;
 }
 
+html.clear-mode .text-4xl {
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
 html.clear-mode .text-zinc-300 {
   color: #f4f4f5;
 }

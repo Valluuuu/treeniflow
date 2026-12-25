@@ -88,99 +88,87 @@ export function SetRow({
 
   return (
     <div
-      className={`rounded-2xl border p-3 transition-colors ${
+      className={`rounded-2xl border p-2.5 transition-colors ${
         set.completed
           ? 'border-emerald-500/50 bg-emerald-950/25'
           : 'border-zinc-800 bg-zinc-900/90'
       }`}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <span
-          className={`text-xs font-bold uppercase tracking-wider ${
-            set.completed ? 'text-emerald-300' : 'text-zinc-400'
-          }`}
-        >
-          Sarja {index + 1}
-        </span>
-        {canRemove && (
+      {canRemove && (
+        <div className="mb-2 flex justify-end">
           <button
             type="button"
             onClick={onRemove}
             aria-label={`Poista sarja ${index + 1}`}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5 stroke-[2.5]" />
+            <span>Poista sarja</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="flex items-end gap-2">
-        {/* Weight Input */}
-        <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-            Paino (kg)
-          </label>
-          <div className="flex min-h-[48px] items-center overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950">
+      <div className="flex items-stretch gap-2">
+        {/* Weight Column */}
+        <div className="flex min-w-0 flex-[1.15] flex-col gap-1.5">
+          <input
+            type="text"
+            inputMode="decimal"
+            value={weightText}
+            onChange={(e) => handleWeightTextChange(e.target.value)}
+            placeholder="0"
+            aria-label={`Sarja ${index + 1} paino kilogrammoina`}
+            className="h-16 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-2 text-center text-3xl font-black tabular-nums text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+          />
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => stepWeight(-2.5)}
               aria-label="Vähennä painoa 2,5 kg"
-              className="flex h-12 w-9 shrink-0 items-center justify-center text-zinc-400 hover:bg-zinc-800 hover:text-white active:bg-zinc-700"
+              className="flex h-11 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-800/90 text-zinc-100 hover:bg-zinc-700 active:bg-zinc-600"
             >
-              <Minus className="h-4 w-4" />
+              <Minus className="h-5 w-5 stroke-[2.75]" />
             </button>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={weightText}
-              onChange={(e) => handleWeightTextChange(e.target.value)}
-              placeholder="0"
-              aria-label={`Sarja ${index + 1} paino kilogrammoina`}
-              className="h-12 w-full min-w-0 bg-transparent text-center text-base font-bold text-white placeholder:text-zinc-600 focus:outline-none"
-            />
             <button
               type="button"
               onClick={() => stepWeight(2.5)}
               aria-label="Lisää painoa 2,5 kg"
-              className="flex h-12 w-9 shrink-0 items-center justify-center text-zinc-400 hover:bg-zinc-800 hover:text-white active:bg-zinc-700"
+              className="flex h-11 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-800/90 text-zinc-100 hover:bg-zinc-700 active:bg-zinc-600"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-5 w-5 stroke-[2.75]" />
             </button>
           </div>
         </div>
 
-        {/* Reps Input */}
-        <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-            Toistot
-          </label>
-          <div className="flex min-h-[48px] items-center overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950">
+        {/* Reps Column */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <input
+            type="text"
+            inputMode="numeric"
+            value={repsText}
+            onChange={(e) => handleRepsTextChange(e.target.value)}
+            placeholder={
+              set.suggestedReps != null ? String(set.suggestedReps) : '0'
+            }
+            aria-label={`Sarja ${index + 1} toistot`}
+            className="h-16 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-2 text-center text-3xl font-black tabular-nums text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+          />
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => stepReps(-1)}
               aria-label="Vähennä toistoja"
-              className="flex h-12 w-9 shrink-0 items-center justify-center text-zinc-400 hover:bg-zinc-800 hover:text-white active:bg-zinc-700"
+              className="flex h-11 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-800/90 text-zinc-100 hover:bg-zinc-700 active:bg-zinc-600"
             >
-              <Minus className="h-4 w-4" />
+              <Minus className="h-5 w-5 stroke-[2.75]" />
             </button>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={repsText}
-              onChange={(e) => handleRepsTextChange(e.target.value)}
-              placeholder={
-                set.suggestedReps != null ? String(set.suggestedReps) : '0'
-              }
-              aria-label={`Sarja ${index + 1} toistot`}
-              className="h-12 w-full min-w-0 bg-transparent text-center text-base font-bold text-white placeholder:text-zinc-500 focus:outline-none"
-            />
             <button
               type="button"
               onClick={() => stepReps(1)}
               aria-label="Lisää toistoja"
-              className="flex h-12 w-9 shrink-0 items-center justify-center text-zinc-400 hover:bg-zinc-800 hover:text-white active:bg-zinc-700"
+              className="flex h-11 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-800/90 text-zinc-100 hover:bg-zinc-700 active:bg-zinc-600"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-5 w-5 stroke-[2.75]" />
             </button>
           </div>
         </div>
@@ -195,13 +183,13 @@ export function SetRow({
               ? `Merkitse sarja ${index + 1} tekemättömäksi`
               : `Merkitse sarja ${index + 1} tehdyksi`
           }
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-95 ${
+          className={`flex w-16 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-95 ${
             set.completed
               ? 'border-emerald-400 bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-500/20'
               : 'border-zinc-700 bg-zinc-800 text-zinc-300 hover:border-zinc-500 hover:text-white'
           }`}
         >
-          <Check className="h-6 w-6 stroke-[2.75]" />
+          <Check className="h-8 w-8 stroke-[3]" />
         </button>
       </div>
     </div>
