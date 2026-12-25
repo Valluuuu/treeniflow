@@ -8,7 +8,6 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  Type,
   Zap,
 } from 'lucide-react';
 import type {
@@ -23,8 +22,6 @@ import { TemplateEditorModal } from './TemplateEditorModal';
 
 interface TemplatesViewProps {
   displayName: string;
-  clearMode: boolean;
-  onToggleClearMode: () => void;
   templates: WorkoutTemplate[];
   exercises: Exercise[];
   onStartTemplateWorkout: (template: WorkoutTemplate) => void;
@@ -43,8 +40,6 @@ interface TemplatesViewProps {
 
 export function TemplatesView({
   displayName,
-  clearMode,
-  onToggleClearMode,
   templates,
   exercises,
   onStartTemplateWorkout,
@@ -120,33 +115,15 @@ export function TemplatesView({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleClearMode}
-            aria-pressed={clearMode}
-            aria-label="Selkeä lukutila"
-            className={`flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
-              clearMode
-                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
-                : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-white'
-            }`}
-          >
-            <Type className="h-4 w-4" />
-            <span>Selkeä</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSignOutClick}
-            disabled={signingOut}
-            aria-label="Kirjaudu ulos"
-            className="flex min-h-[42px] items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-semibold text-zinc-300 hover:border-zinc-700 hover:text-white"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Ulos</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleSignOutClick}
+          disabled={signingOut}
+          className="flex min-h-[42px] items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-semibold text-zinc-300 hover:border-zinc-700 hover:text-white"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>Kirjaudu ulos</span>
+        </button>
       </header>
 
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
