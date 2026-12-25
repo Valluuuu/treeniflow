@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { AuthScreen } from './components/auth/AuthScreen';
+import { OmaDataView } from './components/data/OmaDataView';
 import { ExerciseLibraryView } from './components/exercises/ExerciseLibraryView';
-import { HistoryView } from './components/history/HistoryView';
 import { TemplatesView } from './components/templates/TemplatesView';
 import { BottomNav } from './components/ui/BottomNav';
 import { ErrorBanner } from './components/ui/ErrorBanner';
@@ -360,8 +360,13 @@ function AuthenticatedApp() {
         />
       )}
 
-      {activeTab === 'history' && (
-        <HistoryView sessions={sessions} onDeleteSession={handleDeleteSession} />
+      {activeTab === 'data' && (
+        <OmaDataView
+          sessions={sessions}
+          exercises={allExercises}
+          loading={dataLoading}
+          onDeleteSession={handleDeleteSession}
+        />
       )}
 
       <BottomNav activeTab={activeTab} onSelectTab={setActiveTab} />

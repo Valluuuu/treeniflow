@@ -1,13 +1,6 @@
-export const MUSCLE_GROUPS = [
-  'Rinta',
-  'Selkä',
-  'Jalat',
-  'Olkapäät',
-  'Kädet',
-  'Vatsa / Keskivartalo',
-] as const;
+import { MUSCLE_GROUPS, type MuscleGroup } from '../constants/muscleGroups';
 
-export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
+export { MUSCLE_GROUPS, type MuscleGroup };
 
 export interface Exercise {
   key: string;
@@ -86,4 +79,4 @@ export interface ExerciseHistorySummary {
   }>;
 }
 
-export type AppTab = 'workouts' | 'exercises' | 'history';
+export type AppTab = 'workouts' | 'exercises' | 'data';

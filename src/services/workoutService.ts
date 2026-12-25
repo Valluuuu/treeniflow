@@ -1,3 +1,4 @@
+import { resolveMuscleGroup } from '../constants/muscleGroups';
 import { STARTER_TEMPLATES } from '../data/starterTemplates';
 import type {
   CustomExerciseRow,
@@ -54,17 +55,21 @@ function mapCustomExercise(row: DbCustomExercise): CustomExerciseRow {
     id: row.id,
     userId: row.user_id,
     name: row.name,
-    muscleGroup: row.muscle_group as MuscleGroup,
+    muscleGroup: resolveMuscleGroup(row.name, row.muscle_group),
     createdAt: row.created_at,
   };
 }
 
 function mapTemplate(row: DbWorkoutTemplate): WorkoutTemplate {
+  const rawExercises = Array.isArray(row.exercises) ? row.exercises : [];
   return {
     id: row.id,
     userId: row.user_id,
     name: row.name,
-    exercises: Array.isArray(row.exercises) ? row.exercises : [],
+    exercises: rawExercises.map((item) => ({
+      ...item,
+      muscleGroup: resolveMuscleGroup(item.exerciseName, item.muscleGroup),
+    })),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -302,7 +307,7 @@ export async function seedStarterTemplates(userId: string): Promise<WorkoutTempl
 
 export async function fetchWorkoutSessions(
   userId: string,
-  limit = 100,
+  limit = 1000,
 ): Promise<WorkoutSession[]> {
   const client = getClient();
   const { data, error } = await client

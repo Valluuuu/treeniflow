@@ -1,4 +1,4 @@
-import { BookOpen, Dumbbell, History } from 'lucide-react';
+import { BarChart3, BookOpen, Dumbbell } from 'lucide-react';
 import type { AppTab } from '../../types';
 
 interface BottomNavProps {
@@ -9,7 +9,7 @@ interface BottomNavProps {
 const NAV_ITEMS: Array<{ id: AppTab; label: string; Icon: typeof Dumbbell }> = [
   { id: 'workouts', label: 'Treenit', Icon: Dumbbell },
   { id: 'exercises', label: 'Liikkeet', Icon: BookOpen },
-  { id: 'history', label: 'Historia', Icon: History },
+  { id: 'data', label: 'Oma data', Icon: BarChart3 },
 ];
 
 export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {

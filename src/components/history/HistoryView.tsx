@@ -14,9 +14,14 @@ import { ErrorBanner } from '../ui/ErrorBanner';
 interface HistoryViewProps {
   sessions: WorkoutSession[];
   onDeleteSession: (id: string) => Promise<void>;
+  embedded?: boolean;
 }
 
-export function HistoryView({ sessions, onDeleteSession }: HistoryViewProps) {
+export function HistoryView({
+  sessions,
+  onDeleteSession,
+  embedded = false,
+}: HistoryViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutSession | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -40,13 +45,19 @@ export function HistoryView({ sessions, onDeleteSession }: HistoryViewProps) {
   }
 
   return (
-    <div className="space-y-4 pb-24">
-      <header className="pt-2">
-        <h1 className="text-2xl font-extrabold tracking-tight text-white">Historia</h1>
-        <p className="text-xs text-zinc-400">
+    <div className={embedded ? 'space-y-4' : 'space-y-4 pb-24'}>
+      {embedded ? (
+        <p className="text-xs font-medium text-zinc-400">
           {sessions.length} kirjattua treeniä
         </p>
-      </header>
+      ) : (
+        <header className="pt-2">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white">Historia</h1>
+          <p className="text-xs text-zinc-400">
+            {sessions.length} kirjattua treeniä
+          </p>
+        </header>
+      )}
 
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
 
