@@ -20,6 +20,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { Check, GripVertical, Plus, Trash2, X } from 'lucide-react';
 import { restrictToVerticalAxis, triggerDragHaptic } from '../../logic/dnd';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import type { WorkoutExerciseEntry } from '../../types';
 
 interface ExerciseSwitcherModalProps {
@@ -102,9 +103,12 @@ function SortableSwitcherRow({
           >
             {allDone ? <Check className="h-4 w-4 stroke-[3]" /> : index + 1}
           </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-white">
-              {entry.exerciseName}
+          <div className="min-w-0 flex-1">
+            <p
+              title={entry.exerciseName}
+              className="whitespace-nowrap truncate text-sm font-bold text-white"
+            >
+              {formatShortExerciseName(entry.exerciseName)}
             </p>
             <p className="text-xs text-zinc-400">{entry.muscleGroup}</p>
           </div>
@@ -272,8 +276,11 @@ export function ExerciseSwitcherModal({
                         {activeIndex + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-white">
-                          {activeEntry.exerciseName}
+                        <p
+                          title={activeEntry.exerciseName}
+                          className="whitespace-nowrap truncate text-sm font-bold text-white"
+                        >
+                          {formatShortExerciseName(activeEntry.exerciseName)}
                         </p>
                         <p className="text-xs text-zinc-400">
                           {activeEntry.muscleGroup}

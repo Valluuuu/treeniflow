@@ -19,8 +19,10 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { GripVertical, Loader2, Minus, Plus, Trash2, X } from 'lucide-react';
 import { restrictToVerticalAxis, triggerDragHaptic } from '../../logic/dnd';
+import { getSuggestedDefaultSets } from '../../utils/defaultSetCount';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import type {
   Exercise,
   MuscleGroup,
@@ -55,12 +57,14 @@ function createRowUid(): string {
 interface SortableTemplateItemRowProps {
   row: SortableTemplateRow;
   index: number;
+  onChangeSets: (nextSets: number) => void;
   onRequestRemove: () => void;
 }
 
 function SortableTemplateItemRow({
   row,
   index,
+  onChangeSets,
   onRequestRemove,
 }: SortableTemplateItemRowProps) {
   const {
@@ -77,6 +81,8 @@ function SortableTemplateItemRow({
     transition,
   };
 
+  const setsCount = row.item.defaultSets ?? 3;
+
   return (
     <li
       ref={setNodeRef}
@@ -84,7 +90,7 @@ function SortableTemplateItemRow({
       {...attributes}
       {...listeners}
       onContextMenu={(e) => e.preventDefault()}
-      className={`dnd-draggable-row flex items-center gap-2.5 rounded-xl border p-3 transition-colors ${
+      className={`dnd-draggable-row flex items-center gap-2 rounded-xl border p-2.5 transition-colors ${
         isDragging
           ? 'border-dashed border-emerald-500/50 bg-zinc-900/40 opacity-35'
           : 'border-zinc-800 bg-zinc-900 active:bg-zinc-800/80'
@@ -95,11 +101,51 @@ function SortableTemplateItemRow({
         {index + 1}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-white">
-          {row.item.exerciseName}
+        <p
+          title={row.item.exerciseName}
+          className="whitespace-nowrap truncate text-sm font-semibold text-white"
+        >
+          {formatShortExerciseName(row.item.exerciseName)}
         </p>
         <p className="text-xs text-zinc-400">{row.item.muscleGroup}</p>
       </div>
+
+      {/* Sets Count Stepper */}
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        className="flex shrink-0 items-center overflow-hidden rounded-lg border border-zinc-700 bg-zinc-950"
+      >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChangeSets(Math.max(1, setsCount - 1));
+          }}
+          disabled={setsCount <= 1}
+          aria-label={`Vähennä sarjoja: ${row.item.exerciseName}`}
+          className="flex h-9 w-7 items-center justify-center text-zinc-300 hover:bg-zinc-800 disabled:opacity-35"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <span className="min-w-[2.25rem] text-center text-xs font-bold tabular-nums text-zinc-100">
+          {setsCount} s
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChangeSets(Math.min(12, setsCount + 1));
+          }}
+          disabled={setsCount >= 12}
+          aria-label={`Lisää sarjoja: ${row.item.exerciseName}`}
+          className="flex h-9 w-7 items-center justify-center text-zinc-300 hover:bg-zinc-800 disabled:opacity-35"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
       <button
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
@@ -110,7 +156,7 @@ function SortableTemplateItemRow({
           onRequestRemove();
         }}
         aria-label={`Poista liike ${row.item.exerciseName}`}
-        className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-rose-500/40 hover:text-rose-400"
+        className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-rose-500/40 hover:text-rose-400"
       >
         <Trash2 className="h-4 w-4" />
       </button>
@@ -172,6 +218,19 @@ export function TemplateEditorModal({
     setRows((prev) => prev.filter((row) => row.uid !== uid));
   }
 
+  function updateRowSets(uid: string, nextSets: number) {
+    setRows((prev) =>
+      prev.map((row) =>
+        row.uid === uid
+          ? {
+              ...row,
+              item: { ...row.item, defaultSets: nextSets },
+            }
+          : row,
+      ),
+    );
+  }
+
   function handleAddExercises(selected: Exercise[]) {
     if (selected.length === 0) {
       setPickerOpen(false);
@@ -179,17 +238,38 @@ export function TemplateEditorModal({
     }
     setRows((prev) => {
       const existingKeys = new Set(prev.map((r) => r.item.exerciseKey));
-      const added: SortableTemplateRow[] = selected
-        .filter((ex) => !existingKeys.has(ex.key))
-        .map((exercise) => ({
+      const runningExisting = prev.map((r) => ({
+        name: r.item.exerciseName,
+        setsCount: r.item.defaultSets ?? 3,
+      }));
+      const added: SortableTemplateRow[] = [];
+
+      for (const exercise of selected) {
+        if (existingKeys.has(exercise.key)) continue;
+        existingKeys.add(exercise.key);
+
+        const defaultSets = getSuggestedDefaultSets({
+          workoutName: name,
+          existingExercises: runningExisting,
+          newExerciseName: exercise.name,
+        });
+
+        added.push({
           uid: createRowUid(),
           item: {
             exerciseKey: exercise.key,
             exerciseName: exercise.name,
             muscleGroup: exercise.muscleGroup,
-            defaultSets: 3,
+            defaultSets,
           },
-        }));
+        });
+
+        runningExisting.push({
+          name: exercise.name,
+          setsCount: defaultSets,
+        });
+      }
+
       return [...prev, ...added];
     });
     setPickerOpen(false);
@@ -339,6 +419,7 @@ export function TemplateEditorModal({
                           key={row.uid}
                           row={row}
                           index={idx}
+                          onChangeSets={(nextSets) => updateRowSets(row.uid, nextSets)}
                           onRequestRemove={() =>
                             setRemoveTarget({
                               uid: row.uid,
@@ -361,8 +442,11 @@ export function TemplateEditorModal({
                           {activeRowIndex + 1}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-white">
-                            {activeRow.item.exerciseName}
+                          <p
+                            title={activeRow.item.exerciseName}
+                            className="whitespace-nowrap truncate text-sm font-semibold text-white"
+                          >
+                            {formatShortExerciseName(activeRow.item.exerciseName)}
                           </p>
                           <p className="text-xs text-zinc-400">
                             {activeRow.item.muscleGroup}

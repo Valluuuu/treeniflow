@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, Dumbbell, Layers, Scale } from 'lucide-react';
 import { calculateSessionStats, formatDurationFi } from '../../logic/workoutHistory';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import type { WorkoutSession } from '../../types';
 
 interface WorkoutSummaryScreenProps {
@@ -10,6 +11,9 @@ interface WorkoutSummaryScreenProps {
 export function WorkoutSummaryScreen({ session, onDone }: WorkoutSummaryScreenProps) {
   const stats = calculateSessionStats(session.entries);
   const duration = formatDurationFi(session.startedAt, session.completedAt);
+  const loggedExercises = session.entries.filter((entry) =>
+    entry.sets.some((s) => s.completed),
+  );
 
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center bg-zinc-950 px-5 py-8 text-zinc-50">
@@ -67,6 +71,35 @@ export function WorkoutSummaryScreen({ session, onDone }: WorkoutSummaryScreenPr
             </p>
           </div>
         </div>
+
+        {loggedExercises.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-3.5 text-left">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
+              Tehdyt liikkeet
+            </p>
+            <ul className="space-y-1.5">
+              {loggedExercises.map((entry, idx) => {
+                const doneSets = entry.sets.filter((s) => s.completed).length;
+                return (
+                  <li
+                    key={`${entry.exerciseKey}-${idx}`}
+                    className="flex min-w-0 items-center justify-between gap-3 text-sm"
+                  >
+                    <span
+                      title={entry.exerciseName}
+                      className="min-w-0 flex-1 whitespace-nowrap truncate font-semibold text-zinc-100"
+                    >
+                      {formatShortExerciseName(entry.exerciseName)}
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-emerald-400">
+                      {doneSets} sarjaa
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         <button
           type="button"

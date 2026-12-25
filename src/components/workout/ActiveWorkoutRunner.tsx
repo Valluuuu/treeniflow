@@ -18,11 +18,11 @@ import {
   buildInitialSetsForExercise,
   createSetId,
   formatRestClock,
-  formatSetCompact,
-  formatShortDateFi,
   formatWorkoutClock,
   getLastExercisePerformance,
 } from '../../logic/workoutHistory';
+import { getSuggestedDefaultSets } from '../../utils/defaultSetCount';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import type {
   ActiveWorkoutDraft,
   Exercise,
@@ -203,13 +203,28 @@ export function ActiveWorkoutRunner({
       return;
     }
 
+    const runningExisting = draft.entries.map((entry) => ({
+      name: entry.exerciseName,
+      setsCount: entry.sets.length,
+    }));
+
     const addedEntries: WorkoutExerciseEntry[] = selected.map((exercise) => {
       const lastPerf = getLastExercisePerformance(sessions, exercise.key);
+      const suggestedDefaultSets = getSuggestedDefaultSets({
+        workoutName: draft.templateName,
+        existingExercises: runningExisting,
+        newExerciseName: exercise.name,
+      });
+      const sets = buildInitialSetsForExercise(lastPerf, suggestedDefaultSets);
+      runningExisting.push({
+        name: exercise.name,
+        setsCount: sets.length,
+      });
       return {
         exerciseKey: exercise.key,
         exerciseName: exercise.name,
         muscleGroup: exercise.muscleGroup,
-        sets: buildInitialSetsForExercise(lastPerf, 3),
+        sets,
       };
     });
 
@@ -338,10 +353,10 @@ export function ActiveWorkoutRunner({
   }
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col bg-zinc-950 text-zinc-50">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-20 border-b border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+    <div className="mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden overscroll-none bg-zinc-950 text-zinc-50">
+      {/* Pinned Top Header */}
+      <header className="shrink-0 border-b border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2">
           <button
             type="button"
             onClick={() => setConfirmAbortOpen(true)}
@@ -355,7 +370,7 @@ export function ActiveWorkoutRunner({
             <button
               type="button"
               onClick={() => setSwitcherOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3.5 text-sm font-bold text-white hover:border-emerald-500/60"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3.5 text-sm font-bold text-white hover:border-emerald-500/60"
             >
               <span>
                 Liike {safeIndex + 1} / {draft.entries.length}
@@ -368,7 +383,7 @@ export function ActiveWorkoutRunner({
 
           <div
             aria-label="Treenin kokonaisaika"
-            className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm font-bold tabular-nums text-zinc-200"
+            className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1 text-sm font-bold tabular-nums text-zinc-200"
           >
             <Clock className="h-4 w-4 text-zinc-400" />
             <span>{formatWorkoutClock(workoutElapsedSec)}</span>
@@ -381,7 +396,7 @@ export function ActiveWorkoutRunner({
           onClick={handleResetRestTimer}
           title="Nollaa sarjojen välinen ajastin"
           aria-label="Sarjojen välinen aika, napauta nollataksesi"
-          className="flex w-full items-center justify-between border-t border-zinc-800/80 bg-zinc-900/60 px-4 py-2.5 transition-colors hover:bg-zinc-900 active:bg-zinc-800"
+          className="flex w-full items-center justify-between border-t border-zinc-800/80 bg-zinc-900/60 px-4 py-2 transition-colors hover:bg-zinc-900 active:bg-zinc-800"
         >
           <span className="text-sm font-bold uppercase tracking-wide text-zinc-400">
             Sarjojen väli
@@ -409,12 +424,11 @@ export function ActiveWorkoutRunner({
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 space-y-5 px-3.5 py-4 pb-32">
-        <ErrorBanner message={error} onDismiss={() => setError(null)} />
-
-        {!currentEntry ? (
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-7 text-center">
+      {/* Main Viewport Area */}
+      {!currentEntry ? (
+        <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-5">
+          <ErrorBanner message={error} onDismiss={() => setError(null)} />
+          <div className="mt-2 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-7 text-center">
             <h2 className="text-xl font-bold text-white">Vapaa treeni</h2>
             <p className="mt-1.5 text-base text-zinc-400">
               Lisää ensimmäinen liike aloittaaksesi sarjojen kirjaamisen.
@@ -428,12 +442,19 @@ export function ActiveWorkoutRunner({
               <span>Lisää ensimmäinen liike</span>
             </button>
           </div>
-        ) : (
-          <>
-            {/* Exercise Title & Note Button */}
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="min-w-0 flex-1 text-3xl font-extrabold leading-tight tracking-tight text-white">
-                {currentEntry.exerciseName}
+        </main>
+      ) : (
+        <div className="flex flex-1 min-h-0 flex-col">
+          {/* Pinned Exercise Header & Tänään Bar */}
+          <div className="shrink-0 space-y-2 px-3.5 pt-2.5 pb-1.5">
+            <ErrorBanner message={error} onDismiss={() => setError(null)} />
+
+            <div className="flex items-center justify-between gap-3">
+              <h1
+                title={currentEntry.exerciseName}
+                className="min-w-0 flex-1 whitespace-nowrap truncate text-2xl font-extrabold leading-tight tracking-tight text-white"
+              >
+                {formatShortExerciseName(currentEntry.exerciseName)}
               </h1>
 
               <button
@@ -441,7 +462,7 @@ export function ActiveWorkoutRunner({
                 onClick={() => setNoteModalMode(hasNote ? 'view' : 'edit')}
                 aria-label="Muistiinpano"
                 title="Muistiinpano"
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                   hasNote
                     ? 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
                     : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200'
@@ -451,95 +472,72 @@ export function ActiveWorkoutRunner({
               </button>
             </div>
 
-            {/* Previous Performance ("Viimeksi") */}
-            <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 px-4 py-3">
-              <p className="text-sm font-bold text-zinc-400">
-                {lastPerformance
-                  ? `Viimeksi (${formatShortDateFi(lastPerformance.completedAt)})`
-                  : 'Viimeksi'}
-              </p>
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                Tänään
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingSets((prev) => !prev)}
+                aria-pressed={editingSets}
+                aria-label={
+                  editingSets ? 'Lopeta sarjojen muokkaus' : 'Muokkaa sarjoja'
+                }
+                title="Muokkaa sarjoja"
+                className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                  editingSets
+                    ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                    : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                }`}
+              >
+                {editingSets ? (
+                  <Check className="h-4 w-4 stroke-[2.5]" />
+                ) : (
+                  <Pencil className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
 
-              {lastPerformance ? (
-                <p className="mt-1 text-lg font-bold tabular-nums leading-snug text-zinc-100">
-                  {lastPerformance.sets
-                    .map((s) => formatSetCompact(s.weightKg, s.reps))
-                    .join('  ·  ')}
-                </p>
-              ) : (
-                <p className="mt-1 text-base text-zinc-500">Ei aiempaa kirjausta</p>
-              )}
-            </section>
+          {/* Internal Scrollable Set List */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3">
+            <div className="space-y-3">
+              {currentEntry.sets.map((set, idx) => (
+                <SetRow
+                  key={set.id}
+                  index={idx}
+                  set={set}
+                  previousSet={lastPerformance?.sets[idx] ?? null}
+                  canRemove={editingSets && currentEntry.sets.length > 1}
+                  onChange={(updated) => handleSetChange(idx, updated)}
+                  onRemove={() => handleRemoveSet(idx)}
+                />
+              ))}
+            </div>
 
-            {/* Today's Sets ("Tänään") */}
-            <section className="space-y-2.5">
-              <div className="flex items-center gap-2 px-2.5">
-                <span className="min-w-0 flex-[1.15] text-center text-sm font-semibold text-zinc-400">
-                  Paino (kg)
-                </span>
-                <span className="min-w-0 flex-1 text-center text-sm font-semibold text-zinc-400">
-                  Toistot
-                </span>
-                <div className="flex w-16 shrink-0 items-center justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setEditingSets((prev) => !prev)}
-                    aria-pressed={editingSets}
-                    aria-label={
-                      editingSets ? 'Lopeta sarjojen muokkaus' : 'Muokkaa sarjoja'
-                    }
-                    title="Muokkaa sarjoja"
-                    className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
-                      editingSets
-                        ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
-                        : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                    }`}
-                  >
-                    {editingSets ? (
-                      <Check className="h-4 w-4 stroke-[2.5]" />
-                    ) : (
-                      <Pencil className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
+            {editingSets && (
+              <button
+                type="button"
+                onClick={handleAddSet}
+                className="mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-900/50 text-base font-bold text-zinc-200 hover:border-emerald-500/50 hover:text-emerald-300"
+              >
+                <Plus className="h-5 w-5" />
+                <span>Lisää sarja</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
-              <div className="space-y-2.5">
-                {currentEntry.sets.map((set, idx) => (
-                  <SetRow
-                    key={set.id}
-                    index={idx}
-                    set={set}
-                    canRemove={editingSets && currentEntry.sets.length > 1}
-                    onChange={(updated) => handleSetChange(idx, updated)}
-                    onRemove={() => handleRemoveSet(idx)}
-                  />
-                ))}
-              </div>
-
-              {editingSets && (
-                <button
-                  type="button"
-                  onClick={handleAddSet}
-                  className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-700 bg-zinc-900/50 text-base font-bold text-zinc-200 hover:border-emerald-500/50 hover:text-emerald-300"
-                >
-                  <Plus className="h-5 w-5" />
-                  <span>Lisää sarja</span>
-                </button>
-              )}
-            </section>
-          </>
-        )}
-      </main>
-
-      {/* Sticky Bottom Thumb-Zone Navigation */}
+      {/* Pinned Bottom Thumb-Zone Navigation */}
       {currentEntry && (
-        <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-zinc-800 bg-zinc-950/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <footer className="shrink-0 border-t border-zinc-800 bg-zinc-950/95 backdrop-blur-md">
+          <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => handleJumpTo(Math.max(0, safeIndex - 1))}
               disabled={safeIndex === 0 || finishing}
-              className="flex min-h-[56px] items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-base font-bold text-zinc-100 hover:bg-zinc-800 disabled:opacity-35"
+              className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-base font-bold text-zinc-100 hover:bg-zinc-800 disabled:opacity-35"
             >
               <ArrowLeft className="h-5 w-5" />
               <span>Edellinen</span>
@@ -550,7 +548,7 @@ export function ActiveWorkoutRunner({
                 type="button"
                 onClick={handleFinishClick}
                 disabled={finishing}
-                className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-lg font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-60"
+                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-lg font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-60"
               >
                 {finishing ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -566,7 +564,7 @@ export function ActiveWorkoutRunner({
                   handleJumpTo(Math.min(draft.entries.length - 1, safeIndex + 1))
                 }
                 disabled={finishing}
-                className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-lg font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-60"
+                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-lg font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-60"
               >
                 <span>Seuraava liike</span>
                 <ArrowRight className="h-6 w-6 stroke-[2.75]" />

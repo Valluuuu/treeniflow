@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Search, StickyNote, Trash2, X } from 'lucide-react';
 import { searchExercises } from '../../logic/exerciseSearch';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import {
   MUSCLE_GROUPS,
   type Exercise,
@@ -157,9 +158,12 @@ export function ExerciseLibraryView({
                 className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900 px-3.5 py-3"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-white">
-                      {exercise.name}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p
+                      title={exercise.name}
+                      className="min-w-0 whitespace-nowrap truncate text-sm font-semibold text-white"
+                    >
+                      {formatShortExerciseName(exercise.name)}
                     </p>
                     {exercise.isCustom && (
                       <span className="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">

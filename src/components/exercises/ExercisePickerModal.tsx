@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, Search, X } from 'lucide-react';
 import { searchExercises } from '../../logic/exerciseSearch';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../types';
 import { CreateCustomExerciseForm } from './CreateCustomExerciseForm';
 
@@ -207,10 +208,13 @@ export function ExercisePickerModal({
                           : 'border-zinc-800/80 bg-zinc-900 hover:border-zinc-700 active:bg-zinc-800'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-base font-semibold text-white">
-                            {exercise.name}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            title={exercise.name}
+                            className="min-w-0 whitespace-nowrap truncate text-base font-semibold text-white"
+                          >
+                            {formatShortExerciseName(exercise.name)}
                           </span>
                           {exercise.isCustom && (
                             <span className="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">

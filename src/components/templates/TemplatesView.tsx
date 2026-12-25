@@ -16,6 +16,7 @@ import type {
   TemplateExerciseItem,
   WorkoutTemplate,
 } from '../../types';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorBanner } from '../ui/ErrorBanner';
 import { TemplateEditorModal } from './TemplateEditorModal';
@@ -238,8 +239,13 @@ export function TemplatesView({
                 </div>
 
                 {template.exercises.length > 0 && (
-                  <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
-                    {template.exercises.map((ex) => ex.exerciseName).join(' • ')}
+                  <p
+                    title={template.exercises.map((ex) => ex.exerciseName).join(' • ')}
+                    className="mt-2.5 whitespace-nowrap truncate text-xs leading-relaxed text-zinc-400"
+                  >
+                    {template.exercises
+                      .map((ex) => formatShortExerciseName(ex.exerciseName))
+                      .join(' • ')}
                   </p>
                 )}
 

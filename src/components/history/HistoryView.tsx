@@ -6,6 +6,7 @@ import {
   formatFullDateTimeFi,
   formatSetCompact,
 } from '../../logic/workoutHistory';
+import { formatShortExerciseName } from '../../utils/formatExerciseName';
 import type { WorkoutSession } from '../../types';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorBanner } from '../ui/ErrorBanner';
@@ -121,10 +122,13 @@ export function HistoryView({ sessions, onDeleteSession }: HistoryViewProps) {
                       return (
                         <div
                           key={`${entry.exerciseKey}-${idx}`}
-                          className="rounded-xl border border-zinc-800/80 bg-zinc-900/90 p-3"
+                          className="min-w-0 rounded-xl border border-zinc-800/80 bg-zinc-900/90 p-3"
                         >
-                          <p className="text-sm font-bold text-white">
-                            {entry.exerciseName}
+                          <p
+                            title={entry.exerciseName}
+                            className="whitespace-nowrap truncate text-sm font-bold text-white"
+                          >
+                            {formatShortExerciseName(entry.exerciseName)}
                           </p>
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {doneSets.map((set, setIdx) => (
